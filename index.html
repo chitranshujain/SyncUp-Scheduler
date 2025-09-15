@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyncUp /// Instant Booking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #0a0f1f;
+            --primary-neon: #00f5ff;
+            --secondary-neon: #ff00c1;
+            --available-neon: #05ffa1;
+            --danger-neon: #ff1b1b;
+            --text-color: #e0e0e0;
+            --container-bg: rgba(23, 29, 54, 0.7);
+            --border-color: rgba(0, 245, 255, 0.2);
+            --disabled-color: rgba(120, 120, 120, 0.3);
+        }
+
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%, 100% { box-shadow: 0 0 5px var(--glow-color); } 50% { box-shadow: 0 0 15px var(--glow-color); } }
+        @keyframes fadeIn { to { opacity: 1; } }
+        @keyframes toastIn { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes toastOut { to { transform: translateY(100%); opacity: 0; } }
+
+        body {
+            font-family: 'Jost', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 10% 10%, rgba(0, 245, 255, 0.1) 0%, transparent 30%), radial-gradient(circle at 80% 90%, rgba(255, 0, 193, 0.1) 0%, transparent 30%);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* --- 1. Preloader / Startup Page --- */
+        #preloader {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            transition: opacity 0.5s ease;
+            padding: 20px;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 10% 10%, rgba(0, 245, 255, 0.1) 0%, transparent 30%), radial-gradient(circle at 80% 90%, rgba(255, 0, 193, 0.1) 0%, transparent 30%);
+        }
+        #preloader.hidden { opacity: 0; pointer-events: none; }
+        .preloader-content {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(5px);
+            padding: 40px;
+            border-radius: 15px;
+            border: 1px solid var(--border-color);
+        }
+        .preloader-content h1 { font-size: 2.8rem; margin: 0; color: white; text-shadow: 0 0 8px var(--primary-neon), 0 0 20px var(--primary-neon); animation: fadeInUp 0.8s ease-out; }
+        .preloader-content p { font-size: 1.1rem; opacity: 0.8; margin: 15px 0 30px 0; max-width: 400px; animation: fadeInUp 0.8s 0.2s ease-out both; }
+        #continueButton { background: transparent; border: 2px solid var(--primary-neon); color: var(--primary-neon); padding: 12px 30px; border-radius: 8px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 0 10px var(--border-color), inset 0 0 5px var(--border-color); animation: fadeInUp 0.8s 0.4s ease-out both; }
+        #continueButton:hover { background: var(--primary-neon); color: var(--bg-color); box-shadow: 0 0 20px var(--primary-neon), inset 0 0 10px var(--primary-neon); }
+
+        /* --- 2. Main Content & Header --- */
+        #mainContent { 
+            display: none; 
+            width: 100%; 
+            max-width: 1200px; 
+            animation: fadeIn 0.8s ease-out;
+            justify-content: center; /* MODIFICATION: This will center the booking container */
+        }
+        .global-header { display: flex; justify-content: space-between; align-items: center; text-align: left; margin-bottom: 40px; }
+        .global-header h1 { font-size: 2.8rem; margin: 0; text-shadow: 0 0 15px var(--primary-neon); }
+        .global-header p { font-size: 1.1rem; opacity: 0.8; margin: 5px 0 0 0; }
+        .header-credit { font-size: 0.9rem; opacity: 0.6; text-align: right; }
+
+        /* --- Dashboard --- */
+        #dashboardView { width: 100%; }
+        .teacher-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); /* MODIFICATION: Made cards smaller */
+            gap: 25px; 
+        }
+        .teacher-card { 
+            background: var(--container-bg); 
+            backdrop-filter: blur(10px); 
+            border: 1px solid var(--border-color); 
+            border-radius: 12px; 
+            padding: 20px; 
+            text-align: center; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            display: flex; 
+            flex-direction: column; 
+            /* MODIFICATION: min-height removed to make cards more compact */
+        }
+        .teacher-card:hover { transform: translateY(-5px) scale(1.02); box-shadow: 0 0 30px var(--border-color); }
+        .teacher-photo {
+            width: 80px; height: 80px; /* MODIFICATION: Made photo smaller */
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            margin: 0 auto 15px auto;
+            box-shadow: 0 0 15px rgba(0, 245, 255, 0.2);
+            padding: 10px; 
+            box-sizing: border-box; 
+        }
+        .teacher-card h2 { margin: 0 0 5px 0; font-size: 1.3rem; color: white; }
+        .teacher-card p { margin: 0 0 15px 0; color: var(--primary-neon); }
+        .availability-indicator { margin-top: auto; padding-top: 15px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 0.9rem; }
+        .availability-dot { width: 10px; height: 10px; border-radius: 50%; }
+        .availability-dot.available { --glow-color: var(--available-neon); background-color: var(--available-neon); animation: pulse 2s infinite; }
+        .availability-dot.unavailable { background-color: var(--danger-neon); }
+
+        /* --- Booking Container --- */
+        #bookingContainer { display: none; animation: fadeInUp 0.5s ease-out; }
+        .calendar-container { background: var(--container-bg); backdrop-filter: blur(10px); border: 1px solid var(--border-color); padding: 30px; border-radius: 16px; box-shadow: 0 0 40px rgba(0, 245, 255, 0.1); width: 100%; max-width: 420px; box-sizing: border-box; position: relative; }
+        .back-button { position: absolute; top: 20px; left: 20px; background: none; border: 1px solid var(--border-color); color: var(--primary-neon); width: 40px; height: 40px; border-radius: 50%; font-size: 1.5rem; cursor: pointer; display: flex; justify-content: center; align-items: center; transition: all 0.3s ease; }
+        .back-button:hover { background-color: var(--border-color); box-shadow: 0 0 10px var(--border-color); }
+        .booking-header { text-align: center; }
+        .booking-header h1 { font-size: 1.8rem; margin: 0; color: white; text-shadow: 0 0 8px var(--primary-neon); }
+        .booking-header p { margin: 4px 0 24px 0; color: var(--text-color); opacity: 0.8; }
+        .slots-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .slot-button { padding: 14px 10px; border: 1px solid var(--border-color); border-radius: 8px; font-weight: 600; text-align: center; cursor: pointer; background-color: transparent; color: var(--text-color); transition: all 0.3s ease; }
+        .slot-button:hover:not(:disabled) { background-color: var(--border-color); color: white; border-color: var(--primary-neon); transform: translateY(-2px); box-shadow: 0 0 15px var(--border-color); }
+        .slot-button.selected { background-color: var(--primary-neon); color: var(--bg-color); border-color: var(--primary-neon); box-shadow: 0 0 10px var(--primary-neon), 0 0 20px var(--primary-neon); transform: translateY(-2px); }
+        .slot-button:disabled { background: transparent; border-color: var(--disabled-color); color: var(--disabled-color); cursor: not-allowed; text-decoration: line-through; opacity: 0.5; }
+        .confirmation-section { height: 0; opacity: 0; overflow: hidden; transform: translateY(10px); transition: all 0.5s ease-out; }
+        .confirmation-section.visible { border-top: 1px solid var(--border-color); margin-top: 24px; padding-top: 24px; height: auto; opacity: 1; transform: translateY(0); }
+        .confirmation-section p { margin: 0 0 16px 0; text-align: center; }
+        .glow-button { width: 100%; padding: 16px; border: none; border-radius: 8px; background-color: var(--secondary-neon); color: white; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: all 0.3s ease; text-shadow: 0 0 8px rgba(255, 255, 255, 0.5); box-shadow: 0 0 15px var(--secondary-neon), 0 0 25px var(--secondary-neon); }
+        .glow-button:hover { transform: scale(1.02); box-shadow: 0 0 20px var(--secondary-neon), 0 0 40px var(--secondary-neon); }
+
+        /* --- Toast --- */
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--available-neon); color: var(--bg-color); padding: 15px 25px; border-radius: 8px; font-weight: 600; z-index: 10000; box-shadow: 0 0 20px var(--available-neon); display: none; }
+        .toast.show { display: block; animation: toastIn 0.5s ease forwards, toastOut 0.5s 2.5s ease forwards; }
+
+    </style>
+</head>
+<body>
+
+    <div id="preloader">
+        <div class="preloader-content">
+            <h1>SyncUp Scheduler</h1>
+            <p>Your seamless connection to academic scheduling. Find available slots with your teachers instantly.</p>
+            <button id="continueButton">Continue &rarr;</button>
+        </div>
+    </div>
+
+    <div id="mainContent">
+        <div id="dashboardView">
+             <header class="global-header">
+                <div>
+                    <h1>SyncUp Scheduler</h1>
+                    <p>View & Select Slot</p>
+                </div>
+                <p class="header-credit" id="headerCredit"></p>
+            </header>
+            <div id="teacherGrid" class="teacher-grid">
+                </div>
+        </div>
+        <div id="bookingContainer" class="calendar-container">
+             <button id="backToDashboardButton" class="back-button">←</button>
+            <div class="booking-header">
+                <h1 id="teacherName"></h1>
+                <p id="teacherSubject"></p>
+            </div>
+            <div id="slotsGrid" class="slots-grid"></div>
+            <div id="confirmationSection" class="confirmation-section">
+                <p>Confirm booking for <strong id="selectedTimeText"></strong>?</p>
+                <button id="confirmButton" class="glow-button">Confirm & Book</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastNotification" class="toast"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- YOUR NAME ---
+            const studentName = "Chitranshu Jain";
+            
+            // --- ICONS (SVG Data URIs) ---
+            const maleIcon = `data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 12C14.2091 12 16 10.2091 16 8C16 5.79086 14.2091 4 12 4C9.79086 4 8 5.79086 8 8C8 10.2091 9.79086 12 12 12Z' stroke='%2300f5ff' stroke-width='1.5'/%3E%3Cpath d='M19 20C19 16.134 15.866 13 12 13C8.13401 13 5 16.134 5 20' stroke='%2300f5ff' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E`;
+            const femaleIcon = `data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 12C14.2091 12 16 10.2091 16 8C16 5.79086 14.2091 4 12 4C9.79086 4 8 5.79086 8 8C8 10.2091 9.79086 12 12 12Z' stroke='%2300f5ff' stroke-width='1.5'/%3E%3Cpath d='M18 20C18 16.5 15.5 14 12 14C8.5 14 6 16.5 6 20M15 20C15 17.5 13.5 16 12 16C10.5 16 9 17.5 9 20' stroke='%2300f5ff' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E`;
+
+            // --- MOCK DATA ---
+            const teachers = [
+                { id: 1, name: "Prof. Rohan Verma", subject: "Data Structures & Algorithms", photoUrl: maleIcon, availableSlots: ['09:00', '11:30', '14:00', '16:30'] },
+                { id: 2, name: "Prof. Priya Singh", subject: "Database Management Systems", photoUrl: femaleIcon, availableSlots: ['10:00', '10:30', '13:00', '15:00'] },
+                { id: 3, name: "Dr. Aditya Patel", subject: "Operating Systems", photoUrl: maleIcon, availableSlots: ['09:30', '11:00', '14:00'] },
+                { id: 4, name: "Dr. Sneha Reddy", subject: "Computer Networks", photoUrl: femaleIcon, availableSlots: ['13:00', '13:30', '14:30', '16:00', '16:30'] },
+                { id: 5, name: "Prof. Vikram Kumar", subject: "Thermodynamics", photoUrl: maleIcon, availableSlots: ['09:00', '09:30', '10:00', '15:30'] },
+                { id: 6, name: "Dr. Anjali Joshi", subject: "AI & Machine Learning", photoUrl: femaleIcon, availableSlots: [] }
+            ];
+
+            const fullDaySchedule = [ '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30' ];
+
+            // --- DOM ELEMENTS ---
+            const preloader = document.getElementById('preloader');
+            const continueButton = document.getElementById('continueButton');
+            const mainContent = document.getElementById('mainContent');
+            const dashboardView = document.getElementById('dashboardView');
+            const teacherGrid = document.getElementById('teacherGrid');
+            const bookingContainer = document.getElementById('bookingContainer');
+            const slotsGrid = document.getElementById('slotsGrid');
+            const confirmationSection = document.getElementById('confirmationSection');
+            const selectedTimeText = document.getElementById('selectedTimeText');
+            const confirmButton = document.getElementById('confirmButton');
+            const backToDashboardButton = document.getElementById('backToDashboardButton');
+            const teacherNameEl = document.getElementById('teacherName');
+            const teacherSubjectEl = document.getElementById('teacherSubject');
+            const toast = document.getElementById('toastNotification');
+            const headerCredit = document.getElementById('headerCredit');
+            
+            // --- STATE ---
+            let selectedSlotInfo = null;
+            let activeTeacher = null;
+            
+            // --- FUNCTIONS ---
+            function showToast(message) {
+                toast.textContent = message;
+                toast.className = 'toast show';
+                setTimeout(() => { toast.className = 'toast'; }, 3000);
+            }
+
+            function renderDashboard() {
+                teacherGrid.innerHTML = '';
+                teachers.forEach(teacher => {
+                    const isAvailable = teacher.availableSlots.length > 0;
+                    const card = document.createElement('div');
+                    card.className = 'teacher-card';
+                    
+                    card.innerHTML = `
+                        <div>
+                            <img src="${teacher.photoUrl}" alt="${teacher.name}" class="teacher-photo">
+                            <h2>${teacher.name}</h2>
+                            <p>${teacher.subject}</p>
+                        </div>
+                        <div class="availability-indicator">
+                            <div class="availability-dot ${isAvailable ? 'available' : 'unavailable'}"></div>
+                            <span>${isAvailable ? `${teacher.availableSlots.length} slots available` : 'Unavailable today'}</span>
+                        </div>
+                    `;
+                    card.addEventListener('click', () => { showBookingView(teacher.id); });
+                    teacherGrid.appendChild(card);
+                });
+            }
+
+            function showBookingView(teacherId) {
+                activeTeacher = teachers.find(t => t.id === teacherId);
+                if (!activeTeacher) return;
+                
+                confirmationSection.classList.remove('visible');
+                selectedSlotInfo = null;
+
+                teacherNameEl.textContent = activeTeacher.name;
+                teacherSubjectEl.textContent = activeTeacher.subject;
+                
+                slotsGrid.innerHTML = '';
+                fullDaySchedule.forEach(slot => {
+                    const isSlotAvailable = activeTeacher.availableSlots.includes(slot);
+                    const button = document.createElement('button');
+                    button.className = 'slot-button';
+                    button.textContent = slot;
+                    button.disabled = !isSlotAvailable;
+                    if (isSlotAvailable) {
+                        button.addEventListener('click', () => handleSlotClick(button, slot));
+                    }
+                    slotsGrid.appendChild(button);
+                });
+                
+                mainContent.style.display = 'flex'; // MODIFICATION: Changed for centering
+                dashboardView.style.display = 'none';
+                bookingContainer.style.display = 'block';
+            }
+
+            function handleSlotClick(buttonElement, slotTime) {
+                if (selectedSlotInfo) {
+                    selectedSlotInfo.button.classList.remove('selected');
+                }
+                buttonElement.classList.add('selected');
+                selectedSlotInfo = { button: buttonElement, time: slotTime };
+                selectedTimeText.textContent = slotTime;
+                confirmationSection.classList.add('visible');
+            }
+
+            // --- EVENT LISTENERS & INITIALIZATION ---
+            continueButton.addEventListener('click', () => {
+                preloader.classList.add('hidden');
+                mainContent.style.display = 'block';
+            });
+
+            backToDashboardButton.addEventListener('click', () => {
+                bookingContainer.style.display = 'none';
+                mainContent.style.display = 'block'; // MODIFICATION: Changed for dashboard view
+                dashboardView.style.display = 'block';
+                renderDashboard();
+            });
+
+            confirmButton.addEventListener('click', () => {
+                if (selectedSlotInfo && activeTeacher) {
+                    activeTeacher.availableSlots = activeTeacher.availableSlots.filter(s => s !== selectedSlotInfo.time);
+                    
+                    showToast(`✓ Confirmed with ${activeTeacher.name} at ${selectedSlotInfo.time}!`);
+
+                    setTimeout(() => {
+                        bookingContainer.style.display = 'none';
+                        mainContent.style.display = 'block'; // MODIFICATION: Changed for dashboard view
+                        dashboardView.style.display = 'block';
+                        renderDashboard();
+                    }, 1000);
+                }
+            });
+
+            // Set header credit name
+            headerCredit.innerHTML = `Created by<br>${studentName}`;
+
+            // Initial Render
+            renderDashboard();
+        });
+    </script>
+</body>
+</html>
